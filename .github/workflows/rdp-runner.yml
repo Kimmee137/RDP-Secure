@@ -72,9 +72,11 @@ jobs:
             -RemoteAddress '100.64.0.0/10' `
             -Profile Any | Out-Null
 
-          $tailnetIp = (tailscale ip -4 | Select-Object -First 1).Trim()
-          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tailnetIp)) {
-            throw 'Could not determine the runner Tailscale IP.'
+          $tailnetIp = Get-NetIPAddress -InterfaceIndex $tailscaleAdapter.ifIndex -AddressFamily IPv4 |
+            Where-Object { $_.IPAddress -match '^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.' } |
+            Select-Object -First 1 -ExpandProperty IPAddress
+          if ([string]::IsNullOrWhiteSpace($tailnetIp)) {
+            throw 'Could not find a Tailscale IPv4 address on the runner network interface.'
           }
           Write-Host "RDP address: $tailnetIp"
           Write-Host 'RDP username: .\rdpuser'
