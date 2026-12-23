@@ -1,6 +1,6 @@
 # RDP-Secure
 
-A manually started, temporary Windows GitHub-hosted runner with RDP reachable **only through your Tailscale network**. It is not a permanent Windows machine: each session gets a fresh `windows-2022` runner and ends automatically after 30, 60, 120, or 330 minutes (5 hours 30 minutes).
+A manually started, temporary Windows GitHub-hosted runner with RDP reachable **only through your Tailscale network**. It is not a permanent Windows machine: each session gets a fresh `windows-2025` runner and ends automatically after 30, 60, 120, or 330 minutes (5 hours 30 minutes).
 
 ## One-time setup
 
@@ -41,3 +41,5 @@ In **Settings → Secrets and variables → Actions**, add these repository secr
 3. In the job log, find the printed Tailscale IP. Connect with Remote Desktop to that IP using username `.\\rdpuser` and the `RDP_PASSWORD` secret.
 
 The `rdpuser` account is a local administrator on the disposable runner, so it can make system-wide changes during the session. Use a unique, strong password. The workflow disables the stock Remote Desktop firewall rules and adds an inbound rule limited to the Tailscale adapter and Tailscale IPv4 range. The runner and its Tailscale node are ephemeral; access ends when the job finishes or times out. GitHub-hosted jobs have a six-hour maximum, so the 330-minute session option uses nearly the full limit.
+
+GitHub's standard `windows-2025` runner provides 8 GB RAM for private repositories and 16 GB for public repositories. Making this repository public also makes its source and workflow public; keep secrets private and review any workflow changes carefully. See [GitHub-hosted runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).

@@ -20,7 +20,7 @@ permissions:
 jobs:
   rdp:
     name: Start temporary RDP session
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 360
     steps:
       - name: Require the protected main branch
