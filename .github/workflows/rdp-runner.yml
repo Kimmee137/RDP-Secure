@@ -56,6 +56,8 @@ jobs:
           New-LocalUser -Name $username -Password $securePassword -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
           $rdpUsersGroup = (Get-LocalGroup -SID 'S-1-5-32-555').Name
           Add-LocalGroupMember -Group $rdpUsersGroup -Member $username
+          $administratorsGroup = (Get-LocalGroup -SID 'S-1-5-32-544').Name
+          Add-LocalGroupMember -Group $administratorsGroup -Member $username
 
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0
           Set-Service -Name TermService -StartupType Automatic
@@ -79,7 +81,7 @@ jobs:
             throw 'Could not find a Tailscale IPv4 address on the runner network interface.'
           }
           Write-Host "RDP address: $tailnetIp"
-          Write-Host 'RDP username: .\rdpuser'
+          Write-Host 'RDP username: .\rdpuser (local administrator)'
           Write-Host 'Use the password stored in the RDP_PASSWORD secret; it is not printed.'
 
       - name: Keep the session available for the selected duration
