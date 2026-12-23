@@ -38,6 +38,6 @@ In **Settings → Secrets and variables → Actions**, add these repository secr
 
 1. Make sure your RDP device is connected to the same Tailscale network.
 2. In this repository, open **Actions → Temporary Windows RDP runner → Run workflow**. Run it from `main` and choose a duration.
-3. In the job log, find the printed Tailscale IP. Connect with Remote Desktop to that IP using username ` .\\rdpuser` (without the leading space) and the `RDP_PASSWORD` secret.
+3. In the job log, find the printed Tailscale IP. Connect with Remote Desktop to that IP using username `.\rdpuser` and the `RDP_PASSWORD` secret.
 
 The local RDP account is a standard user, not an administrator. The workflow disables the stock Remote Desktop firewall rules and adds an inbound rule limited to the Tailscale adapter and Tailscale IPv4 range. The runner and its Tailscale node are ephemeral; access ends when the job finishes or times out.
