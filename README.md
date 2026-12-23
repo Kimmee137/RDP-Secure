@@ -1,6 +1,6 @@
 # RDP-Secure
 
-A manually started, temporary Windows GitHub-hosted runner with RDP reachable **only through your Tailscale network**. It is not a permanent Windows machine: each session gets a fresh `windows-2022` runner and ends automatically after 30, 60, or 120 minutes.
+A manually started, temporary Windows GitHub-hosted runner with RDP reachable **only through your Tailscale network**. It is not a permanent Windows machine: each session gets a fresh `windows-2022` runner and ends automatically after 30, 60, 120, or 330 minutes (5 hours 30 minutes).
 
 ## One-time setup
 
@@ -40,4 +40,4 @@ In **Settings → Secrets and variables → Actions**, add these repository secr
 2. In this repository, open **Actions → Temporary Windows RDP runner → Run workflow**. Run it from `main` and choose a duration.
 3. In the job log, find the printed Tailscale IP. Connect with Remote Desktop to that IP using username `.\rdpuser` and the `RDP_PASSWORD` secret.
 
-The local RDP account is a standard user, not an administrator. The workflow disables the stock Remote Desktop firewall rules and adds an inbound rule limited to the Tailscale adapter and Tailscale IPv4 range. The runner and its Tailscale node are ephemeral; access ends when the job finishes or times out.
+The local RDP account is a standard user, not an administrator. The workflow disables the stock Remote Desktop firewall rules and adds an inbound rule limited to the Tailscale adapter and Tailscale IPv4 range. The runner and its Tailscale node are ephemeral; access ends when the job finishes or times out. GitHub-hosted jobs have a six-hour maximum, so the 330-minute session option uses nearly the full limit.

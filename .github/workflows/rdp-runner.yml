@@ -11,7 +11,8 @@ on:
           - "30"
           - "60"
           - "120"
-        default: "60"
+          - "330"
+        default: "330"
 
 permissions:
   contents: read
@@ -21,7 +22,7 @@ jobs:
   rdp:
     name: Start temporary RDP session
     runs-on: windows-2022
-    timeout-minutes: 130
+    timeout-minutes: 360
     steps:
       - name: Require the protected main branch
         if: github.ref != 'refs/heads/main'
@@ -88,7 +89,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $minutes = [int]$env:SESSION_MINUTES
-          if ($minutes -notin @(30, 60, 120)) {
+          if ($minutes -notin @(30, 60, 120, 330)) {
             throw 'Unsupported session duration.'
           }
           Write-Host "RDP is available for up to $minutes minutes. The runner is disposable and will be removed when this job ends."
