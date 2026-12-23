@@ -1,0 +1,95 @@
+name: Temporary Windows RDP runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: How long to keep the runner available
+        required: true
+        type: choice
+        options:
+          - "30"
+          - "60"
+          - "120"
+        default: "60"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  rdp:
+    name: Start temporary RDP session
+    runs-on: windows-2022
+    timeout-minutes: 130
+    steps:
+      - name: Require the protected main branch
+        if: github.ref != 'refs/heads/main'
+        shell: pwsh
+        run: throw 'Run this workflow from the main branch.'
+
+      - name: Connect runner to Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:rdp-runner
+
+      - name: Enable RDP only on the Tailscale interface
+        shell: pwsh
+        env:
+          RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:RDP_PASSWORD) -or $env:RDP_PASSWORD.Length -lt 16) {
+            throw 'Set the RDP_PASSWORD Actions secret to a password of at least 16 characters.'
+          }
+
+          $tailscaleAdapter = Get-NetAdapter | Where-Object {
+            $_.Status -eq 'Up' -and $_.InterfaceDescription -match 'Tailscale'
+          } | Select-Object -First 1
+          if (-not $tailscaleAdapter) {
+            throw 'The Tailscale network interface was not found.'
+          }
+
+          $username = 'rdpuser'
+          $securePassword = ConvertTo-SecureString -String $env:RDP_PASSWORD -AsPlainText -Force
+          New-LocalUser -Name $username -Password $securePassword -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
+          $rdpUsersGroup = (Get-LocalGroup -SID 'S-1-5-32-555').Name
+          Add-LocalGroupMember -Group $rdpUsersGroup -Member $username
+
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0
+          Set-Service -Name TermService -StartupType Automatic
+          Start-Service -Name TermService
+
+          Get-NetFirewallRule -DisplayGroup 'Remote Desktop' -ErrorAction SilentlyContinue | Disable-NetFirewallRule
+          New-NetFirewallRule `
+            -DisplayName 'RDP-Secure: Tailscale only' `
+            -Direction Inbound `
+            -Action Allow `
+            -Protocol TCP `
+            -LocalPort 3389 `
+            -InterfaceAlias $tailscaleAdapter.Name `
+            -RemoteAddress '100.64.0.0/10' `
+            -Profile Any | Out-Null
+
+          $tailnetIp = (tailscale ip -4 | Select-Object -First 1).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tailnetIp)) {
+            throw 'Could not determine the runner Tailscale IP.'
+          }
+          Write-Host "RDP address: $tailnetIp"
+          Write-Host 'RDP username: .\rdpuser'
+          Write-Host 'Use the password stored in the RDP_PASSWORD secret; it is not printed.'
+
+      - name: Keep the session available for the selected duration
+        shell: pwsh
+        env:
+          SESSION_MINUTES: ${{ inputs.duration_minutes }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $minutes = [int]$env:SESSION_MINUTES
+          if ($minutes -notin @(30, 60, 120)) {
+            throw 'Unsupported session duration.'
+          }
+          Write-Host "RDP is available for up to $minutes minutes. The runner is disposable and will be removed when this job ends."
+          Start-Sleep -Seconds ($minutes * 60)
